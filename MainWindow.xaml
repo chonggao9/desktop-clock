@@ -1,0 +1,606 @@
+<Window x:Class="DesktopClock.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DesktopClock"
+        Width="420"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True">
+    <Window.Resources>
+        <!-- Ultra-slim tech-blue scrollbar to replace default white scrollbar -->
+        <Style x:Key="SlimScrollThumb" TargetType="Thumb">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="IsTabStop" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border x:Name="ThumbBorder"
+                                Background="#5538BDF8"
+                                CornerRadius="2"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ThumbBorder" Property="Background" Value="#AA00E5FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Width" Value="4"/>
+            <Setter Property="MinWidth" Value="4"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SlimScrollThumb}"/>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder"
+            Margin="10"
+            CornerRadius="14"
+            BorderThickness="1"
+            BorderBrush="#6638BDF8"
+            Padding="18,14,18,16"
+            MouseLeftButtonDown="RootBorder_MouseLeftButtonDown"
+            MouseRightButtonUp="RootBorder_MouseRightButtonUp">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#E007172E" Offset="0.0"/>
+                <GradientStop Color="#E00D284D" Offset="0.55"/>
+                <GradientStop Color="#E0081E3B" Offset="1.0"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.55" Color="#020B18"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <!-- Top status & quick actions -->
+            <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock x:Name="NtpStatusText"
+                           Grid.Column="0"
+                           Text="● 正在 NTP 校时..."
+                           Foreground="#7DD3FC"
+                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           Cursor="Hand"
+                           ToolTip="点击立即重新执行 NTP 网络校时"
+                           MouseLeftButtonDown="NtpStatusText_MouseLeftButtonDown"/>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnQuickTimer"
+                            Content="⏳"
+                            ToolTip="快捷倒计时 / 番茄钟"
+                            Click="BtnQuickTimer_Click"
+                            Width="24" Height="22"
+                            Background="Transparent"
+                            Foreground="#BAE6FD"
+                            BorderThickness="0"
+                            FontSize="12"
+                            Cursor="Hand"/>
+                    <Button x:Name="BtnLock"
+                            Content="🔓"
+                            ToolTip="切换鼠标穿透锁定 (Ctrl+Alt+L)"
+                            Click="BtnLock_Click"
+                            Width="24" Height="22"
+                            Margin="2,0,0,0"
+                            Background="Transparent"
+                            Foreground="#BAE6FD"
+                            BorderThickness="0"
+                            FontSize="12"
+                            Cursor="Hand"/>
+                    <Button x:Name="BtnMenu"
+                            Content="⚙"
+                            ToolTip="打开设置与城市菜单"
+                            Click="BtnMenu_Click"
+                            Width="24" Height="22"
+                            Margin="2,0,0,0"
+                            Background="Transparent"
+                            Foreground="#BAE6FD"
+                            BorderThickness="0"
+                            FontSize="13"
+                            Cursor="Hand"/>
+                    <Button x:Name="BtnHide"
+                            Content="—"
+                            ToolTip="隐藏到系统托盘"
+                            Click="BtnHide_Click"
+                            Width="24" Height="22"
+                            Margin="2,0,0,0"
+                            Background="Transparent"
+                            Foreground="#7DD3FC"
+                            BorderThickness="0"
+                            FontSize="11"
+                            Cursor="Hand"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- Reminder / Timer Alert Banner (hidden by default) -->
+            <Border x:Name="AlertBanner"
+                    Visibility="Collapsed"
+                    Background="#380EA5E9"
+                    BorderBrush="#9900E5FF"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="8,4"
+                    Margin="0,0,0,6"
+                    Cursor="Hand"
+                    ToolTip="点击关闭提醒"
+                    MouseLeftButtonDown="AlertBanner_MouseLeftButtonDown">
+                <TextBlock x:Name="AlertBannerText"
+                           Text="🔔 到点提醒"
+                           Foreground="#F0F9FF"
+                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           TextTrimming="CharacterEllipsis"/>
+            </Border>
+
+            <!-- Main PiliApp-style big digital clock -->
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        Margin="0,2,0,0"
+                        Cursor="Hand"
+                        ToolTip="点击开启快捷倒计时 · Ctrl+滚轮调节透明度"
+                        MouseLeftButtonUp="MainClock_MouseLeftButtonUp"
+                        MouseWheel="MainClock_MouseWheel">
+                <TextBlock x:Name="MainTimeText"
+                           Text="00:00:00"
+                           Foreground="#F0F9FF"
+                           FontFamily="Consolas, Cascadia Mono, Courier New"
+                           FontSize="54"
+                           FontWeight="Bold"/>
+                <TextBlock x:Name="MillisecondText"
+                           Text=".000"
+                           Foreground="#00E5FF"
+                           FontFamily="Consolas, Cascadia Mono, Courier New"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Bottom"
+                           Margin="4,0,0,8"/>
+            </StackPanel>
+
+            <!-- Date, week, primary city & weather capsule -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,10">
+                <TextBlock x:Name="DateText"
+                           Text="2026年12月8日 星期二 · 本地时间"
+                           Foreground="#BAE6FD"
+                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                           FontSize="12.5"
+                           VerticalAlignment="Center"/>
+                <Border x:Name="WeatherCapsule"
+                        Background="#260EA5E9"
+                        BorderBrush="#4438BDF8"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="8,2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        ToolTip="点击刷新当前位置天气"
+                        MouseLeftButtonDown="WeatherCapsule_MouseLeftButtonDown">
+                    <TextBlock x:Name="WeatherText"
+                               Text="☁️ 获取中..."
+                               Foreground="#E0F2FE"
+                               FontFamily="Segoe UI, Microsoft YaHei UI"
+                               FontSize="11.5"/>
+                </Border>
+            </StackPanel>
+
+            <!-- Active Timer / Pomodoro Bar (hidden when idle) -->
+            <Grid x:Name="TimerBarPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ProgressBar x:Name="TimerProgressBar"
+                             Grid.Column="0"
+                             Height="4"
+                             Minimum="0"
+                             Maximum="100"
+                             Value="100"
+                             Background="#2238BDF8"
+                             Foreground="#00E5FF"
+                             BorderThickness="0"
+                             VerticalAlignment="Center"/>
+                <TextBlock x:Name="TimerRemainingText"
+                           Grid.Column="1"
+                           Text="⏳ 25:00"
+                           Foreground="#00E5FF"
+                           FontFamily="Consolas, Microsoft YaHei UI"
+                           FontSize="11.5"
+                           FontWeight="SemiBold"
+                           Margin="8,0,4,0"
+                           VerticalAlignment="Center"/>
+                <Button Grid.Column="2"
+                        Content="×"
+                        ToolTip="取消倒计时"
+                        Click="BtnCancelTimer_Click"
+                        Width="18" Height="18"
+                        Background="Transparent"
+                        Foreground="#7DD3FC"
+                        BorderThickness="0"
+                        FontSize="12"
+                        Cursor="Hand"/>
+            </Grid>
+
+            <!-- Extra Info Container (hidden in Compact mode) -->
+            <StackPanel x:Name="ExtraInfoContainer">
+                <!-- Countdown Target Chips (e.g., Off-work, Release day) -->
+                <ItemsControl x:Name="CountdownsItemsControl" Margin="0,0,0,4">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#260284C7"
+                                BorderBrush="#5500E5FF"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="8,3"
+                                Margin="3">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="⏳"
+                                           Foreground="#00E5FF"
+                                           FontSize="10.5"
+                                           Margin="0,0,4,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Title}"
+                                           Foreground="#BAE6FD"
+                                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding RemainingText}"
+                                           Foreground="#F0F9FF"
+                                           FontFamily="Consolas, Microsoft YaHei UI"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Margin="5,0,0,0"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- World cities -->
+            <ItemsControl x:Name="CitiesItemsControl" Margin="0,2,0,8">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#220EA5E9"
+                                BorderBrush="#3838BDF8"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="9,4"
+                                Margin="3">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding CityName}"
+                                           Foreground="#93C5FD"
+                                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                                           FontSize="11.5"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding TimeText}"
+                                           Foreground="#F0F9FF"
+                                           FontFamily="Consolas, Microsoft YaHei UI"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Margin="6,0,0,0"
+                                           VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding DayDiff}"
+                                           Foreground="#00E5FF"
+                                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                                           FontSize="10"
+                                           Margin="4,0,0,0"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Tech-blue gradient divider -->
+            <Border Height="1" Margin="0,4,0,8">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#0038BDF8" Offset="0.0"/>
+                        <GradientStop Color="#6638BDF8" Offset="0.5"/>
+                        <GradientStop Color="#0038BDF8" Offset="1.0"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+
+            <!-- Minimalist CPU / Memory / Network monitor bar -->
+            <Border x:Name="SystemMonitorBar"
+                    Background="#180EA5E9"
+                    BorderBrush="#2E38BDF8"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="8,4"
+                    Margin="0,0,0,6"
+                    Cursor="Hand"
+                    ToolTip="点击打开 Windows 任务管理器"
+                    MouseLeftButtonDown="SystemMonitorBar_MouseLeftButtonDown">
+                <TextBlock x:Name="SystemMonitorText"
+                           Text="CPU 0%  ·  MEM 0%  ·  ↓ 0 KB/s  ↑ 0 KB/s"
+                           Foreground="#7DD3FC"
+                           FontFamily="Consolas, Microsoft YaHei UI"
+                           FontSize="11"
+                           HorizontalAlignment="Center"/>
+            </Border>
+            </StackPanel>
+
+            <!-- Editable / Synced Notes Area (hidden in Compact & Standard modes) -->
+            <StackPanel x:Name="NotesSectionPanel">
+                <!-- Tabs & Fold Header -->
+                <Grid Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="TabTodoBtn"
+                                Content="待办"
+                                Click="TabTodoBtn_Click"
+                                Padding="8,2"
+                                Background="Transparent"
+                                Foreground="#7DD3FC"
+                                BorderThickness="0"
+                                FontFamily="Segoe UI, Microsoft YaHei UI"
+                                FontSize="11.5"
+                                Cursor="Hand"/>
+                        <Button x:Name="TabDraftBtn"
+                                Content="草稿"
+                                Click="TabDraftBtn_Click"
+                                Margin="4,0,0,0"
+                                Padding="8,2"
+                                Background="Transparent"
+                                Foreground="#7DD3FC"
+                                BorderThickness="0"
+                                FontFamily="Segoe UI, Microsoft YaHei UI"
+                                FontSize="11.5"
+                                Cursor="Hand"/>
+                        <Button x:Name="TabStickyBtn"
+                                Content="微软便签"
+                                Click="TabStickyBtn_Click"
+                                Margin="4,0,0,0"
+                                Padding="8,2"
+                                Background="Transparent"
+                                Foreground="#7DD3FC"
+                                BorderThickness="0"
+                                FontFamily="Segoe UI, Microsoft YaHei UI"
+                                FontSize="11.5"
+                                Cursor="Hand"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button x:Name="BtnClearDone"
+                                Content="清理已完成"
+                                ToolTip="清除所有已勾选的待办"
+                                Click="BtnClearDone_Click"
+                                Padding="5,1"
+                                Background="Transparent"
+                                Foreground="#60A5FA"
+                                BorderThickness="0"
+                                FontFamily="Segoe UI, Microsoft YaHei UI"
+                                FontSize="10.5"
+                                Cursor="Hand"
+                                Visibility="Collapsed"/>
+                        <Button x:Name="BtnRefreshSticky"
+                                Content="↻"
+                                ToolTip="立即刷新微软便签"
+                                Click="BtnRefreshSticky_Click"
+                                Width="22" Height="20"
+                                Background="Transparent"
+                                Foreground="#7DD3FC"
+                                BorderThickness="0"
+                                FontSize="12"
+                                Cursor="Hand"
+                                Visibility="Collapsed"/>
+                        <Button x:Name="BtnOpenSticky"
+                                Content="✎ 原版"
+                                ToolTip="打开微软便签进行编辑"
+                                Click="BtnOpenSticky_Click"
+                                Padding="5,1"
+                                Margin="2,0,0,0"
+                                Background="#220EA5E9"
+                                Foreground="#BAE6FD"
+                                BorderBrush="#4438BDF8"
+                                BorderThickness="1"
+                                FontFamily="Segoe UI, Microsoft YaHei UI"
+                                FontSize="10.5"
+                                Cursor="Hand"
+                                Visibility="Collapsed"/>
+                        <Button x:Name="BtnCollapseNote"
+                                Content="▾"
+                                ToolTip="折叠/展开备注区"
+                                Click="BtnCollapseNote_Click"
+                                Width="22" Height="20"
+                                Margin="4,0,0,0"
+                                Background="Transparent"
+                                Foreground="#7DD3FC"
+                                BorderThickness="0"
+                                FontSize="12"
+                                Cursor="Hand"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Tab Content Container -->
+                <Grid x:Name="NoteContentContainer">
+                    <!-- 1. Todo Panel -->
+                    <StackPanel x:Name="TodoPanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock x:Name="TodoInputPlaceholder"
+                                       Text="输入待办事项，按回车添加 (Ctrl+Alt+N 极速记事)..."
+                                       Foreground="#60A5FA"
+                                       Opacity="0.65"
+                                       FontFamily="Segoe UI, Microsoft YaHei UI"
+                                       FontSize="11.5"
+                                       Margin="8,5,6,5"
+                                       IsHitTestVisible="False"/>
+                            <TextBox x:Name="TodoInputBox"
+                                     Background="#160EA5E9"
+                                     BorderBrush="#3338BDF8"
+                                     BorderThickness="1"
+                                     Foreground="#F0F9FF"
+                                     CaretBrush="#00E5FF"
+                                     FontFamily="Segoe UI, Microsoft YaHei UI"
+                                     FontSize="12"
+                                     Padding="6,4"
+                                     TextChanged="TodoInputBox_TextChanged"
+                                     KeyDown="TodoInputBox_KeyDown"/>
+                        </Grid>
+                        <ScrollViewer MaxHeight="135" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="TodoItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Grid.Column="0"
+                                                      IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                                      Click="TodoCheckBox_Click"
+                                                      VerticalAlignment="Center"
+                                                      Margin="2,0,6,0"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Text}"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{Binding TextBrush}"
+                                                       TextDecorations="{Binding TextDecoration}"
+                                                       FontFamily="Segoe UI, Microsoft YaHei UI"
+                                                       FontSize="12"
+                                                       VerticalAlignment="Center"/>
+                                            <Button Grid.Column="2"
+                                                    Content="×"
+                                                    Tag="{Binding}"
+                                                    Click="BtnDeleteTodo_Click"
+                                                    Width="18" Height="18"
+                                                    Background="Transparent"
+                                                    Foreground="#93C5FD"
+                                                    BorderThickness="0"
+                                                    FontSize="12"
+                                                    Cursor="Hand"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <!-- 2. Draft Panel -->
+                    <Grid x:Name="DraftPanel">
+                        <TextBlock x:Name="NotePlaceholder"
+                                   Text="点击此处添加提醒备注（Ctrl+Alt+N 极速唤起，Esc 恢复锁定）..."
+                                   Foreground="#60A5FA"
+                                   Opacity="0.65"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="12"
+                                   Margin="6,4,6,4"
+                                   IsHitTestVisible="False"/>
+                        <TextBox x:Name="NoteTextBox"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 MinHeight="46"
+                                 MaxHeight="135"
+                                 VerticalScrollBarVisibility="Auto"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="#E0F2FE"
+                                 CaretBrush="#00E5FF"
+                                 SelectionBrush="#38BDF8"
+                                 FontFamily="Segoe UI, Microsoft YaHei UI"
+                                 FontSize="12.5"
+                                 Padding="4,2,8,2"
+                                 KeyDown="NoteTextBox_KeyDown"
+                                 TextChanged="NoteTextBox_TextChanged"
+                                 LostFocus="NoteTextBox_LostFocus"/>
+                    </Grid>
+
+                    <!-- 3. Microsoft Sticky Notes Sync Panel -->
+                    <StackPanel x:Name="StickyPanel" Visibility="Collapsed">
+                        <TextBlock x:Name="StickyEmptyText"
+                                   Text="微软便签暂无内容，点击右上角「✎ 原版」即可创建并自动同步。"
+                                   Foreground="#60A5FA"
+                                   Opacity="0.75"
+                                   FontFamily="Segoe UI, Microsoft YaHei UI"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   Margin="4,6"
+                                   Visibility="Collapsed"/>
+                        <ScrollViewer MaxHeight="145" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="StickyItemsControl">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#160EA5E9"
+                                                BorderBrush="#2E38BDF8"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="8,5"
+                                                Margin="0,0,4,5">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="4"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0"
+                                                        Background="{Binding AccentBrush}"
+                                                        CornerRadius="2"
+                                                        Margin="0,1,0,1"/>
+                                                <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding Content}"
+                                                               Foreground="#E0F2FE"
+                                                               FontFamily="Segoe UI, Microsoft YaHei UI"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding UpdatedText}"
+                                                               Foreground="#60A5FA"
+                                                               FontFamily="Consolas, Segoe UI"
+                                                               FontSize="10"
+                                                               Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

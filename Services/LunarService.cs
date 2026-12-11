@@ -1,0 +1,60 @@
+using System;
+using System.Globalization;
+
+namespace DesktopClock.Services
+{
+    public static class LunarService
+    {
+        private static readonly ChineseLunisolarCalendar LunarCal = new ChineseLunisolarCalendar();
+
+        private static readonly string[] MonthNames = new[]
+        {
+            "正", "二", "三", "四", "五", "六", "七", "八", "九", "十", "冬", "腊"
+        };
+
+        private static readonly string[] DayNames = new[]
+        {
+            "初一", "初二", "初三", "初四", "初五", "初六", "初七", "初八", "初九", "初十",
+            "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八", "十九", "二十",
+            "廿一", "廿二", "廿三", "廿四", "廿五", "廿六", "廿七", "廿八", "廿九", "三十"
+        };
+
+        public static string GetLunarDateText(DateTime date)
+        {
+            try
+            {
+                if (date < LunarCal.MinSupportedDateTime || date > LunarCal.MaxSupportedDateTime)
+                {
+                    return "";
+                }
+
+                int year = LunarCal.GetYear(date);
+                int month = LunarCal.GetMonth(date);
+                int day = LunarCal.GetDayOfMonth(date);
+                int leapMonth = LunarCal.GetLeapMonth(year);
+
+                bool isLeap = false;
+                if (leapMonth > 0)
+                {
+                    if (month == leapMonth)
+                    {
+                        isLeap = true;
+                        month--;
+                    }
+                    else if (month > leapMonth)
+                    {
+                        month--;
+                    }
+                }
+
+                string monthStr = (month >= 1 && month <= 12) ? MonthNames[month - 1] : month.ToString();
+                string dayStr = (day >= 1 && day <= 30) ? DayNames[day - 1] : day.ToString();
+                return (isLeap ? "闰" : "") + monthStr + "月" + dayStr;
+            }
+            catch
+            {
+                return "";
+            }
+        }
+    }
+}

@@ -1,0 +1,117 @@
+<Window x:Class="DesktopClock.WeatherCityDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="选择天气城市"
+        Width="320"
+        Height="360"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Topmost="True">
+    <Border CornerRadius="12"
+            BorderThickness="1"
+            BorderBrush="#8838BDF8"
+            Padding="14"
+            MouseLeftButtonDown="Border_MouseLeftButtonDown">
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#F207172E" Offset="0.0"/>
+                <GradientStop Color="#F20D284D" Offset="1.0"/>
+            </LinearGradientBrush>
+        </Border.Background>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <TextBlock Text="选择天气城市"
+                           Foreground="#E0F2FE"
+                           FontFamily="Segoe UI, Microsoft YaHei UI"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"/>
+                <Button Content="✕"
+                        HorizontalAlignment="Right"
+                        Width="24" Height="24"
+                        Background="Transparent"
+                        Foreground="#7DD3FC"
+                        BorderThickness="0"
+                        Cursor="Hand"
+                        Click="BtnCancel_Click"/>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="SearchBox"
+                         Grid.Column="0"
+                         Height="28"
+                         Padding="8,4"
+                         Background="#220EA5E9"
+                         BorderBrush="#5538BDF8"
+                         BorderThickness="1"
+                         Foreground="#F0F9FF"
+                         CaretBrush="#00E5FF"
+                         FontFamily="Segoe UI, Microsoft YaHei UI"
+                         FontSize="12.5"
+                         KeyDown="SearchBox_KeyDown"/>
+                <Button x:Name="BtnSearch"
+                        Grid.Column="1"
+                        Content="搜索"
+                        Width="54" Height="28"
+                        Margin="6,0,0,0"
+                        Background="#330EA5E9"
+                        BorderBrush="#6638BDF8"
+                        BorderThickness="1"
+                        Foreground="#E0F2FE"
+                        FontFamily="Segoe UI, Microsoft YaHei UI"
+                        FontSize="12"
+                        Cursor="Hand"
+                        Click="BtnSearch_Click"/>
+            </Grid>
+
+            <ListBox x:Name="CityListBox"
+                     Grid.Row="2"
+                     Background="#140EA5E9"
+                     BorderBrush="#3338BDF8"
+                     BorderThickness="1"
+                     Foreground="#E0F2FE"
+                     FontFamily="Segoe UI, Microsoft YaHei UI"
+                     FontSize="12.5"
+                     DisplayMemberPath="DisplayLabel"
+                     MouseDoubleClick="CityListBox_MouseDoubleClick"/>
+
+            <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <Button Content="取消"
+                        Width="64" Height="26"
+                        Background="Transparent"
+                        BorderBrush="#4438BDF8"
+                        BorderThickness="1"
+                        Foreground="#93C5FD"
+                        FontFamily="Segoe UI, Microsoft YaHei UI"
+                        FontSize="12"
+                        Cursor="Hand"
+                        Click="BtnCancel_Click"/>
+                <Button Content="确定"
+                        Width="68" Height="26"
+                        Margin="8,0,0,0"
+                        Background="#440EA5E9"
+                        BorderBrush="#8838BDF8"
+                        BorderThickness="1"
+                        Foreground="#F0F9FF"
+                        FontFamily="Segoe UI, Microsoft YaHei UI"
+                        FontSize="12"
+                        Cursor="Hand"
+                        Click="BtnOk_Click"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
